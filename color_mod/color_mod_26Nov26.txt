@@ -54,7 +54,10 @@ May need to run as admin to allow overwriting the text file, depending on where 
 
 # Indicator color settings
 
-The bug: the settings are registry values named CodeForeColors, CodeBackColors and IndicatorColors. The load routine reads all three. The save routine, around file offset 0x126f00 in VBA6.DLL, writes only the Foreground and Background arrays. It has no code that writes IndicatorColors, and your registry has no such value. The Indicator colours are copied into memory when you press OK, so they work until you restart. The next load then finds nothing and falls back to the defaults. That also explains why the Bookmark Text Indicator never changed.
+The bug: the settings are registry values named CodeForeColors, CodeBackColors and IndicatorColors. The load routine reads all three.
+The save routine, around file offset 0x126f00 in VBA6.DLL, writes only the Foreground and Background arrays. It has no code that writes
+IndicatorColors, and your registry has no such value. The Indicator colours are copied into memory when you press OK, so they work
+until you restart. The next load then finds nothing and falls back to the defaults. That also explains why the Bookmark Text Indicator never changed.
 
 The patch:
 
