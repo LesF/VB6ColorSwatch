@@ -1,0 +1,71 @@
+# VB6 Color Mod
+
+VB6 with alternate color palette loader
+
+• This mod targets VB6 SP6, with product version 6.00.9782.
+• It is recommended to keep the original VB98 directory unchanged, make a copy of the directory with a different name and add the mod files to it.
+• Then update Windows to use the modified version (VB6mod.EXE) for opening .VBP projects, if so desired.
+• You may need to add the new directory to av exclusions (after you have confirmed that it is safe of course).
+• The alternate palette colors will be shown in the Code Colors settings dropdowns (Foreground, Background, Indicator).
+• VB6 saves your color selections as lists if palette index numbers in the registry, this has not changed, except Indicator settings are now saved correctly.
+
+## Changed in VB6.EXE
+
+To seperate the modified version in Open With and other system dialogs, menus etc:
+
+• The application was renamed to VB6mod.EXE (VB6 doesn't care what the exe is called).
+• The application icon was replaced.
+• The product name and file name were changed to VB6 Color Mod.
+
+## What changed in VBA6.DLL
+
+• Just before the registry colours are parsed, the DLL now runs a small loader.
+• The loader looks for VBColors.txt in the same folder as the DLL.
+• It overwrites palette entries 1 to 16. Entry 0 ("Auto") stays fixed.
+
+File format: 16 lines of R G B, each value 0 to 255. Commas, blank lines and ; or # comments are allowed. A UTF-8 BOM is skipped, so Notepad-saved files work.
+
+Safety checks: if any check fails, the file is ignored and the built-in palette stays, with no partial changes.
+
+• The path must fit in the buffer. The file must open, be 1 to 2047 bytes, and read completely.
+• The parsed file must contain exactly 48 numbers, each at most 255 and made only of digits. Any other character rejects the file.
+• All 16 colours must be different. The save code looks a colour up by value, so duplicates would save the wrong number.
+• The loader uses a fixed-size stack buffer and cannot overflow.
+
+Caveats
+
+• Changing a line changes every setting that uses that palette entry. Your registry numbers don't change.
+• A default colour that isn't in the new palette can't be saved back. That mainly matters on a fresh install with no registry values.
+• The loader is hand-written machine code. If VB6 crashes at startup, you may need to return to using the original.
+
+To test it:
+
+1. Change one line, for example make entry 5 0 128 255.
+2. Open VB6 and check that the matching colour in the Code Colors dropdown changed.
+3. Make the file invalid and check the original colours come back.
+
+## VB6 Color Swatch Editor
+
+VB6ColorSwatch.EXE displays and updates the colors in the file VBColors.txt.
+The color names from the VB6 settings panel are retained, but you can change the colors to whatever suits.
+May need to run as admin to allow overwriting the text file, depending on where it is located.
+
+-----
+
+# Indicator color settings
+
+The bug: the settings are registry values named CodeForeColors, CodeBackColors and IndicatorColors. The load routine reads all three. The save routine, around file offset 0x126f00 in VBA6.DLL, writes only the Foreground and Background arrays. It has no code that writes IndicatorColors, and your registry has no such value. The Indicator colours are copied into memory when you press OK, so they work until you restart. The next load then finds nothing and falls back to the defaults. That also explains why the Bookmark Text Indicator never changed.
+
+The patch:
+
+• It replaces the CodeBackColors write call with a jump to a new block of code in an unused zero-filled area of the DLL.
+• The new block makes the original call, then adds the missing loop that writes the 16 IndicatorColors entries, then jumps back.
+• It doesn't depend on where the DLL loads in memory.
+• I checked the patched bytes by disassembling them, but nothing has run them.
+
+Using it:
+
+• Open VB6, change an Indicator colour, press OK and close VB6. Check that HKCU\Software\Microsoft\VBA\Microsoft Visual Basic\IndicatorColors now exists.
+• Reopen VB6 and check the colour persists.
+
+-----
